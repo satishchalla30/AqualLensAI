@@ -15,7 +15,6 @@ import streamlit as st
 from PIL import Image
 
 from .agent import assess_with_agent
-from .report import assessment_pdf, trends_pdf
 from .theme import apply_theme
 from .history import delete_entry, initialize, load_assessment, load_entries, load_entry_image, load_history, save_assessment, save_entry, seed_entries_if_empty
 from .schemas import SensorInput, Sensors, WaterQualityAssessment, rating_for
@@ -364,21 +363,8 @@ def render_agent_assessment(result: WaterQualityAssessment, images: list[tuple[s
             st.markdown(f"- {limitation}")
     st.warning("Awareness assessment only. It describes apparent condition and is not a drinking-water, recreational-safety or regulatory determination.", icon="⚠️")
     st.caption(f"Sample {result.sample_id} · assessed {result.assessed_at.astimezone().strftime('%d %b %Y, %H:%M %Z')} · awareness agent · {nk(sc.calculation)}")
-    json_col, pdf_col = st.columns(2)
-    json_col.download_button("Download assessment JSON", result.model_dump_json(indent=2), file_name=f"{result.sample_id}-assessment.json", mime="application/json",
-                             key=f"download-{result.sample_id}", width="stretch")
-    pdf_col.download_button("Download dashboard report (PDF)", assessment_pdf_bytes(result.model_dump_json(), tuple(images or ())), file_name=f"{result.sample_id}-assessment.pdf",
-                            mime="application/pdf", key=f"download-pdf-{result.sample_id}", width="stretch", icon=":material/picture_as_pdf:")
-
-
-@st.cache_data(show_spinner=False)
-def assessment_pdf_bytes(result_json: str, images: tuple) -> bytes:
-    return assessment_pdf(WaterQualityAssessment.model_validate_json(result_json), list(images))
-
-
-@st.cache_data(show_spinner=False)
-def trends_pdf_bytes(df: pd.DataFrame, summary: pd.DataFrame, bodies: tuple, years: tuple, window: str) -> bytes:
-    return trends_pdf(df, summary, list(bodies), years, window)
+    st.download_button("Download assessment JSON", result.model_dump_json(indent=2), file_name=f"{result.sample_id}-assessment.json", mime="application/json",
+                       key=f"download-{result.sample_id}", width="stretch")
 
 
 def render_assessment(result: WaterQualityAssessment, show_sensor_summary: bool = False, images: list[tuple[str, bytes]] | None = None) -> None:
@@ -798,10 +784,10 @@ def history_page_classic() -> None:
             st.plotly_chart(style_fig(incfig, 340), width="stretch")
     st.caption("Indicators are visual cues recorded with each demo reading; assessments run in this app do not record them yet (Not Known). They are not confirmed contaminants.")
 
-    history_tail(df, summary, bodies, y0, y1, window)
+    history_tail(df)
 
 
-def history_tail(df: pd.DataFrame, summary: pd.DataFrame, bodies: list, y0: int, y1: int, window: str, show_stored: bool = True, show_table: bool = True) -> None:
+def history_tail(df: pd.DataFrame, show_stored: bool = True, show_table: bool = True) -> None:
     if show_table:
         st.subheader("Readings")
     table = df[["water_body", "time", "wqi", "status", "turbidity_ntu", "ph", "tds_mg_l", "source"]].sort_values("time", ascending=False).copy()
@@ -810,10 +796,7 @@ def history_tail(df: pd.DataFrame, summary: pd.DataFrame, bodies: list, y0: int,
         table[c] = table[c].map(lambda v: "Not Known" if pd.isna(v) else f"{v:g}")
     if show_table:
         st.dataframe(table, width="stretch", hide_index=True, height=300)
-    csv_col, pdf_col = st.columns(2)
-    csv_col.download_button("Download filtered readings (CSV)", table.to_csv(index=False), file_name="aqualens-trends.csv", mime="text/csv", width="stretch")
-    pdf_col.download_button("Download trends report (PDF)", trends_pdf_bytes(df, summary.reset_index().set_index("water_body"), tuple(bodies), (y0, y1), window), file_name="aqualens-trends.pdf",
-                            mime="application/pdf", width="stretch", icon=":material/picture_as_pdf:")
+    st.download_button("Download filtered readings (CSV)", table.to_csv(index=False), file_name="aqualens-trends.csv", mime="text/csv", width="stretch")
 
     stored = load_history()
     if show_stored and not stored.empty:
@@ -1025,7 +1008,7 @@ def history_page() -> None:
         st.caption({"Turbidity": "Shorter bar = clearer water.", "pH": "Around 7 is neutral.", "TDS": "Shorter bar = fewer dissolved solids."}[sensor])
 
     render_assessment_feed(bodies)
-    history_tail(df, summary, bodies, y0, y1, window, show_stored=False, show_table=False)
+    history_tail(df, show_stored=False, show_table=False)
 
 
 apply_theme()
