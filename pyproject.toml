@@ -26,5 +26,8 @@ test = ["pytest", "httpx"]
 [project.scripts]
 aqualens = "aqualens.cli:main"
 
+[tool.poetry]
+packages = [{ include = "aqualens" }]
+
 [tool.setuptools.packages.find]
 include = ["aqualens*"]
