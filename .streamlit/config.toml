@@ -1,0 +1,7 @@
+# AquaLens "poster" theme (see aqualens/theme.py). Delete this file (and/or set AQUALENS_THEME=classic) to revert.
+[theme]
+base = "light"
+primaryColor = "#0f9b95"
+backgroundColor = "#eefbfd"
+secondaryBackgroundColor = "#e4f6f7"
+textColor = "#0a2a54"

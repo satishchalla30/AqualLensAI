@@ -1,0 +1,8 @@
+{
+  "sample_id": "sample-b",
+  "sensors": {
+    "turbidity_ntu": 60,
+    "ph": 5.8,
+    "tds_mg_l": 1500
+  }
+}
